@@ -42,7 +42,7 @@ Name: "desktopicon"; Description: "Create a &desktop shortcut"; GroupDescription
 Name: "lan"; Description: "Let other computers/tills on this network use this PC as the POS server"; GroupDescription: "Network:"; Flags: unchecked
 
 [Dirs]
-Name: "{commonappdata}\PyPOS"; Flags: uninsneverinstall; AfterInstall: WriteConfig
+Name: "{commonappdata}\PyPOS"; Flags: uninsneveruninstall; AfterInstall: WriteConfig
 
 [Files]
 Source: "..\dist\PyPOS\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs createallsubdirs
@@ -69,7 +69,7 @@ Filename: "{sys}\netsh.exe"; Parameters: "advfirewall firewall delete rule name=
 FinishedLabel=PyPOS is installed and running in the background (it starts automatically with Windows).%n%nFirst sign-in: user admin, password admin123 – you will then be asked to name your shop and choose a new password.
 
 [Code]
-function ExecWait(const Exe, Params: String): Integer;
+function RunHidden(const Exe, Params: String): Integer;
 var Code: Integer;
 begin
   Exec(Exe, Params, '', SW_HIDE, ewWaitUntilTerminated, Code);
@@ -79,8 +79,8 @@ end;
 { Before copying files: stop and remove an existing service so an upgrade can replace the program files. }
 function PrepareToInstall(var NeedsRestart: Boolean): String;
 begin
-  ExecWait(ExpandConstant('{sys}\net.exe'), 'stop {#ServiceName}');
-  ExecWait(ExpandConstant('{sys}\sc.exe'), 'delete {#ServiceName}');
+  RunHidden(ExpandConstant('{sys}\net.exe'), 'stop {#ServiceName}');
+  RunHidden(ExpandConstant('{sys}\sc.exe'), 'delete {#ServiceName}');
   Sleep(1500);
   Result := '';
 end;

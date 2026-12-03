@@ -9,13 +9,19 @@
 
   Usage, from the project folder:
       powershell -ExecutionPolicy Bypass -File scripts\build.ps1
+      powershell -ExecutionPolicy Bypass -File scripts\build.ps1 -InstallerOnly   # reuse dist\PyPOS, only redo step 3
 #>
+param([switch]$InstallerOnly)
 $ErrorActionPreference = "Stop"
 $root = Split-Path -Parent $PSScriptRoot
 Set-Location $root
 $version = (Select-String -Path backend\app\__init__.py -Pattern '__version__ = "(.+)"').Matches[0].Groups[1].Value
 Write-Host "Building PyPOS $version" -ForegroundColor Green
 
+if ($InstallerOnly) {
+  if (-not (Test-Path dist\PyPOS\PyPOS-Service.exe)) { throw "dist\PyPOS not found - run the full build first (without -InstallerOnly)." }
+  Write-Host "Skipping steps 1-2, reusing dist\PyPOS" -ForegroundColor Yellow
+} else {
 # ---------- pre-flight checks ----------
 # Python: prefer the "py" launcher (always installed with python.org Python), else "python".
 $pyExe = $null; $pyArgs = @(); $pyver = $null
@@ -61,6 +67,8 @@ if (Test-Path ..\dist\PyPOS) { Remove-Item -Recurse -Force ..\dist\PyPOS }
 .\.venv\Scripts\python.exe -m PyInstaller --noconfirm --clean --distpath ..\dist --workpath ..\build pypos.spec
 if ($LASTEXITCODE) { throw "PyInstaller failed" }
 Pop-Location
+
+}
 
 Write-Host "`n==> 3/3 Compiling the installer (Inno Setup)" -ForegroundColor Cyan
 $iscc = @("${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe", "$env:ProgramFiles\Inno Setup 6\ISCC.exe",
