@@ -10,6 +10,7 @@ import os
 import secrets
 import sys
 from pathlib import Path
+from typing import Optional
 
 
 def _default_data_dir() -> Path:
@@ -59,7 +60,7 @@ class Settings:
 settings = Settings()
 
 
-def frontend_dist() -> Path | None:
+def frontend_dist() -> Optional[Path]:
     """Locate the built React app (works from source and from a PyInstaller bundle)."""
     candidates = []
     if getattr(sys, "frozen", False):

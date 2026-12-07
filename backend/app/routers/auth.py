@@ -1,3 +1,4 @@
+from typing import List
 from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy import select
 from sqlalchemy.orm import Session
@@ -32,7 +33,7 @@ def change_password(data: ChangePasswordIn, user: User = Depends(current_user), 
     return {"ok": True}
 
 
-@router.get("/users", response_model=list[UserOut], dependencies=[Depends(admin_only)])
+@router.get("/users", response_model=List[UserOut], dependencies=[Depends(admin_only)])
 def list_users(db: Session = Depends(get_db)):
     return db.scalars(select(User).order_by(User.username)).all()
 

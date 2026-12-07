@@ -3,6 +3,7 @@ from __future__ import annotations
 import warnings
 from datetime import datetime
 from decimal import Decimal
+from typing import List, Optional
 
 from sqlalchemy import (
     Boolean,
@@ -46,7 +47,7 @@ class Product(Base):
     __tablename__ = "products"
     id: Mapped[int] = mapped_column(primary_key=True)
     sku: Mapped[str] = mapped_column(String(64), unique=True, index=True)
-    barcode: Mapped[str | None] = mapped_column(String(64), unique=True, index=True, nullable=True)
+    barcode: Mapped[Optional[str]] = mapped_column(String(64), unique=True, index=True, nullable=True)
     name: Mapped[str] = mapped_column(String(200), index=True)
     category: Mapped[str] = mapped_column(String(100), default="", index=True)
     unit: Mapped[str] = mapped_column(String(20), default="pcs")
@@ -85,7 +86,7 @@ class Sale(Base):
     __tablename__ = "sales"
     id: Mapped[int] = mapped_column(primary_key=True)
     invoice_no: Mapped[str] = mapped_column(String(30), unique=True, index=True, default="")
-    customer_id: Mapped[int | None] = mapped_column(ForeignKey("customers.id"), nullable=True)
+    customer_id: Mapped[Optional[int]] = mapped_column(ForeignKey("customers.id"), nullable=True)
     user_id: Mapped[int] = mapped_column(ForeignKey("users.id"))
     created_at: Mapped[datetime] = mapped_column(DateTime, default=local_now, index=True)
     subtotal: Mapped[Decimal] = mapped_column(Money, default=0)  # after line discounts, before tax
@@ -99,9 +100,9 @@ class Sale(Base):
     returned_total: Mapped[Decimal] = mapped_column(Money, default=0)
     note: Mapped[str] = mapped_column(Text, default="")
 
-    customer: Mapped[Customer | None] = relationship()
+    customer: Mapped[Optional[Customer]] = relationship()
     user: Mapped[User] = relationship()
-    items: Mapped[list["SaleItem"]] = relationship(back_populates="sale", cascade="all, delete-orphan")
+    items: Mapped[List["SaleItem"]] = relationship(back_populates="sale", cascade="all, delete-orphan")
 
 
 class SaleItem(Base):
@@ -136,7 +137,7 @@ class SaleReturn(Base):
 
     sale: Mapped[Sale] = relationship()
     user: Mapped[User] = relationship()
-    items: Mapped[list["SaleReturnItem"]] = relationship(back_populates="sale_return", cascade="all, delete-orphan")
+    items: Mapped[List["SaleReturnItem"]] = relationship(back_populates="sale_return", cascade="all, delete-orphan")
 
 
 class SaleReturnItem(Base):
@@ -170,7 +171,7 @@ class Purchase(Base):
 
     supplier: Mapped[Supplier] = relationship()
     user: Mapped[User] = relationship()
-    items: Mapped[list["PurchaseItem"]] = relationship(back_populates="purchase", cascade="all, delete-orphan")
+    items: Mapped[List["PurchaseItem"]] = relationship(back_populates="purchase", cascade="all, delete-orphan")
 
 
 class PurchaseItem(Base):
@@ -199,13 +200,13 @@ class StockMovement(Base):
     change_qty: Mapped[Decimal] = mapped_column(Qty)
     balance_after: Mapped[Decimal] = mapped_column(Qty)
     ref_type: Mapped[str] = mapped_column(String(30), default="")
-    ref_id: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    ref_id: Mapped[Optional[int]] = mapped_column(Integer, nullable=True)
     ref_no: Mapped[str] = mapped_column(String(30), default="")
-    user_id: Mapped[int | None] = mapped_column(ForeignKey("users.id"), nullable=True)
+    user_id: Mapped[Optional[int]] = mapped_column(ForeignKey("users.id"), nullable=True)
     note: Mapped[str] = mapped_column(Text, default="")
 
     product: Mapped[Product] = relationship()
-    user: Mapped[User | None] = relationship()
+    user: Mapped[Optional[User]] = relationship()
 
 
 class InventoryAudit(Base):
@@ -216,13 +217,13 @@ class InventoryAudit(Base):
     scope: Mapped[str] = mapped_column(String(100), default="")  # category name or "" for all
     note: Mapped[str] = mapped_column(Text, default="")
     created_at: Mapped[datetime] = mapped_column(DateTime, default=local_now)
-    completed_at: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
+    completed_at: Mapped[Optional[datetime]] = mapped_column(DateTime, nullable=True)
     user_id: Mapped[int] = mapped_column(ForeignKey("users.id"))
-    completed_by_id: Mapped[int | None] = mapped_column(ForeignKey("users.id"), nullable=True)
+    completed_by_id: Mapped[Optional[int]] = mapped_column(ForeignKey("users.id"), nullable=True)
 
     user: Mapped[User] = relationship(foreign_keys=[user_id])
-    completed_by: Mapped[User | None] = relationship(foreign_keys=[completed_by_id])
-    items: Mapped[list["InventoryAuditItem"]] = relationship(back_populates="audit", cascade="all, delete-orphan")
+    completed_by: Mapped[Optional[User]] = relationship(foreign_keys=[completed_by_id])
+    items: Mapped[List["InventoryAuditItem"]] = relationship(back_populates="audit", cascade="all, delete-orphan")
 
 
 class InventoryAuditItem(Base):
@@ -233,7 +234,7 @@ class InventoryAuditItem(Base):
     product_name: Mapped[str] = mapped_column(String(200))
     sku: Mapped[str] = mapped_column(String(64), default="")
     expected_qty: Mapped[Decimal] = mapped_column(Qty)  # system stock when the audit started
-    counted_qty: Mapped[Decimal | None] = mapped_column(Qty, nullable=True)
+    counted_qty: Mapped[Optional[Decimal]] = mapped_column(Qty, nullable=True)
     unit_cost: Mapped[Decimal] = mapped_column(Money, default=0)
     note: Mapped[str] = mapped_column(Text, default="")
 

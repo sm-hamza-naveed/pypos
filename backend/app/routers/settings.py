@@ -1,3 +1,4 @@
+from typing import Optional
 from fastapi import APIRouter, Depends, HTTPException
 from fastapi.responses import FileResponse
 from pydantic import BaseModel, Field
@@ -12,13 +13,13 @@ router = APIRouter(prefix="/api/settings", tags=["settings"])
 
 
 class SettingsIn(BaseModel):
-    shop_name: str | None = Field(None, min_length=1, max_length=120)
-    shop_address: str | None = None
-    shop_phone: str | None = None
-    tax_number: str | None = None
-    currency: str | None = Field(None, min_length=1, max_length=8)
-    receipt_footer: str | None = None
-    allow_negative_stock: bool | None = None
+    shop_name: Optional[str] = Field(None, min_length=1, max_length=120)
+    shop_address: Optional[str] = None
+    shop_phone: Optional[str] = None
+    tax_number: Optional[str] = None
+    currency: Optional[str] = Field(None, min_length=1, max_length=8)
+    receipt_footer: Optional[str] = None
+    allow_negative_stock: Optional[bool] = None
 
 
 class SetupIn(SettingsIn):

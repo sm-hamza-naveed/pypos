@@ -1,5 +1,6 @@
 from datetime import date, datetime, time, timedelta
 from decimal import Decimal
+from typing import List, Optional
 
 from fastapi import APIRouter, Depends, HTTPException, Query
 from sqlalchemy import select
@@ -21,7 +22,7 @@ def sale_out(s: Sale) -> SaleOut:
     return out
 
 
-def day_range(date_from: date | None, date_to: date | None):
+def day_range(date_from: Optional[date], date_to: Optional[date]):
     start = datetime.combine(date_from, time.min) if date_from else None
     end = datetime.combine(date_to + timedelta(days=1), time.min) if date_to else None
     return start, end
@@ -117,11 +118,11 @@ def create_sale(data: SaleCreate, db: Session = Depends(get_db), user: User = De
     return sale_out(sale)
 
 
-@router.get("", response_model=list[SaleSummary])
+@router.get("", response_model=List[SaleSummary])
 def list_sales(
     q: str = "",
-    date_from: date | None = None,
-    date_to: date | None = None,
+    date_from: Optional[date] = None,
+    date_to: Optional[date] = None,
     status: str = "",
     limit: int = Query(200, le=2000),
     db: Session = Depends(get_db),

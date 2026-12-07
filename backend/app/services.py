@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 from decimal import ROUND_HALF_UP, Decimal
+from typing import Optional
 
 from fastapi import HTTPException
 from sqlalchemy.orm import Session
@@ -35,11 +36,11 @@ def move_stock(
     movement_type: str,
     *,
     ref_type: str = "",
-    ref_id: int | None = None,
+    ref_id: Optional[int] = None,
     ref_no: str = "",
-    user_id: int | None = None,
+    user_id: Optional[int] = None,
     note: str = "",
-    allow_negative: bool | None = None,
+    allow_negative: Optional[bool] = None,
 ) -> StockMovement:
     """Change a product's stock and write a ledger row. Caller commits."""
     change = qty(change)

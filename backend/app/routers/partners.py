@@ -1,3 +1,4 @@
+from typing import List
 from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy import or_, select
 from sqlalchemy.orm import Session
@@ -10,7 +11,7 @@ from ..security import current_user, manager_or_admin
 router = APIRouter(prefix="/api", tags=["partners"])
 
 
-@router.get("/customers", response_model=list[CustomerOut])
+@router.get("/customers", response_model=List[CustomerOut])
 def list_customers(q: str = "", db: Session = Depends(get_db), _: User = Depends(current_user)):
     stmt = select(Customer)
     if q:
@@ -38,7 +39,7 @@ def update_customer(cid: int, data: CustomerIn, db: Session = Depends(get_db), _
     return c
 
 
-@router.get("/suppliers", response_model=list[SupplierOut])
+@router.get("/suppliers", response_model=List[SupplierOut])
 def list_suppliers(q: str = "", db: Session = Depends(get_db), _: User = Depends(current_user)):
     stmt = select(Supplier)
     if q:

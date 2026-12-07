@@ -2,7 +2,18 @@
 
 ## For the shop owner: install in 3 clicks
 
-1. Double-click **`PyPOS-Setup-x.y.z.exe`**. Click *Yes* when Windows asks for permission.
+There are two setup files. Use the one that matches the computer:
+
+| Windows version | Setup file |
+|---|---|
+| Windows 10 or 11 (64-bit) | `PyPOS-Setup-x.y.z.exe` |
+| Windows 7 SP1, 8 or 8.1 (32- or 64-bit) | `PyPOS-Setup-x.y.z-win7.exe` |
+
+On Windows 7, PyPOS opens in Chrome or Edge (or your default browser) instead of its own window. The Windows 7 setup checks that
+two Windows updates are installed (KB2999226 and KB3063858) and tells you if one is missing. Windows 7 no longer gets security
+updates, so move the till to Windows 10 or 11 when you can.
+
+1. Double-click the setup file. Click *Yes* when Windows asks for permission.
 2. Click **Next → Install → Finish**. If other computers in the shop should use this one as the till server, tick
    *"Let other computers/tills on this network use this PC"*.
 3. PyPOS opens. Sign in as **admin / admin123**. A short **setup screen** asks for your shop name, currency
@@ -39,14 +50,15 @@ backend/              Python: FastAPI + SQLAlchemy + SQLite
   app/                  API code (routers/, models.py, services.py = stock ledger, settings_store.py, backup.py)
   server.py             run the server in a console              -> python server.py
   windows_service.py    the Windows service wrapper (pywin32)    -> becomes PyPOS-Service.exe
-  desktop.py            the desktop window (pywebview)           -> becomes PyPOS.exe
+  desktop.py            the desktop window (pywebview; browser on Windows 7) -> becomes PyPOS.exe
   seed_demo.py          loads sample products for trying things  -> python seed_demo.py
   pypos.spec            PyInstaller recipe for the two .exe files
+  requirements-win7.txt dependencies pinned for Python 3.8 (Windows 7 build)
   tests/                pytest suite
 frontend/             React 19 + Vite UI (built into backend/frontend_dist and served by the Python server)
-installer/PyPOS.iss   Inno Setup script -> the single PyPOS-Setup.exe
-scripts/build.ps1     one command that builds everything into the installer
-.github/workflows/    builds the installer automatically on GitHub (Windows runner)
+installer/PyPOS.iss   Inno Setup script -> PyPOS-Setup.exe (Windows 10/11) and PyPOS-Setup-win7.exe (/DWin7)
+scripts/build.ps1     one command that builds everything into the installers
+.github/workflows/    builds both installers automatically on GitHub (Windows runner)
 assets/pypos.ico      app icon
 ```
 
@@ -63,16 +75,30 @@ pytest                            # run the tests
 ```
 UI development with hot reload: `cd frontend && npm install && npm run dev` (http://localhost:5173). The dev server proxies `/api` to :8765.
 
-### Build the installer
+### Build the installers
 
-**On a Windows PC** with Python 3.11+ and Node.js 20+ installed (the script installs Inno Setup automatically if it's missing):
+**On a Windows PC** with Node.js 20+ and these Pythons installed (the script installs Inno Setup automatically if it's missing):
+
+* **Python 3.11+ (64-bit)** for the Windows 10/11 installer.
+* **Python 3.8 (32-bit)** for the Windows 7 installer: the *Windows installer (32-bit)* from
+  [python.org/downloads/release/python-3810](https://www.python.org/downloads/release/python-3810/). Python 3.8 is the last
+  version that runs on Windows 7. The 32-bit build runs on both 32- and 64-bit Windows 7.
+
 ```powershell
-powershell -ExecutionPolicy Bypass -File scripts\build.ps1
+powershell -ExecutionPolicy Bypass -File scripts\build.ps1                  # both installers
+powershell -ExecutionPolicy Bypass -File scripts\build.ps1 -Target win10    # only Windows 10/11
+powershell -ExecutionPolicy Bypass -File scripts\build.ps1 -Target win7     # only Windows 7/8/8.1
 ```
-Output: `dist\PyPOS-Setup-<version>.exe`. The version comes from `backend/app/__init__.py`.
+Output: `dist\PyPOS-Setup-<version>.exe` and `dist\PyPOS-Setup-<version>-win7.exe`. The version comes from `backend/app/__init__.py`.
+The script finds Python 3.8 with `py -3.8-32`. To point it at a different install, pass `-Python38 C:\path\to\python.exe`.
 
-**Without a Windows PC:** push the project to GitHub. The *Build Windows installer* workflow builds the setup file.
-Download it from the workflow run's **Artifacts**. Pushing a tag such as `v1.1.0` attaches it to a GitHub Release.
+Both builds use the same source code. Keep it **Python 3.8 compatible**: write `Optional[str]` and `List[int]` (from `typing`),
+not `str | None` or `list[int]`, and avoid 3.9+ APIs such as `str.removeprefix`. The win7 build runs the test suite on 3.8, so a slip
+fails the build. Both installers share the same app ID, data folder and service, so a PC upgraded from Windows 7 to 10 can switch
+to the Windows 10 installer and keep its data.
+
+**Without a Windows PC:** push the project to GitHub. The *Build Windows installer* workflow builds both setup files.
+Download them from the workflow run's **Artifacts**. Pushing a tag such as `v1.1.0` attaches them to a GitHub Release.
 
 ### Configuration
 

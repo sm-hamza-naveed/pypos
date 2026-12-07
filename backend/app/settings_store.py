@@ -6,12 +6,13 @@ Values from config.env / environment are used as the initial defaults.
 from __future__ import annotations
 
 import os
+from typing import Dict
 
 from sqlalchemy.orm import Session
 
 from .models import Setting
 
-DEFAULTS: dict[str, str] = {
+DEFAULTS: Dict[str, str] = {
     "shop_name": os.environ.get("POS_SHOP_NAME", "My Shop"),
     "shop_address": os.environ.get("POS_SHOP_ADDRESS", ""),
     "shop_phone": os.environ.get("POS_SHOP_PHONE", ""),

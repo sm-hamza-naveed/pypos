@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 from datetime import datetime
-from typing import Literal
+from typing import List, Literal, Optional
 
 from pydantic import BaseModel, ConfigDict, Field
 
@@ -41,10 +41,10 @@ class UserCreate(BaseModel):
 
 
 class UserUpdate(BaseModel):
-    full_name: str | None = None
-    role: Role | None = None
-    is_active: bool | None = None
-    password: str | None = Field(default=None, min_length=4)
+    full_name: Optional[str] = None
+    role: Optional[Role] = None
+    is_active: Optional[bool] = None
+    password: Optional[str] = Field(default=None, min_length=4)
 
 
 class ChangePasswordIn(BaseModel):
@@ -55,7 +55,7 @@ class ChangePasswordIn(BaseModel):
 # ---------- products ----------
 class ProductBase(BaseModel):
     sku: str = Field(min_length=1, max_length=64)
-    barcode: str | None = None
+    barcode: Optional[str] = None
     name: str = Field(min_length=1, max_length=200)
     category: str = ""
     unit: str = "pcs"
@@ -71,22 +71,22 @@ class ProductCreate(ProductBase):
 
 
 class ProductUpdate(BaseModel):
-    sku: str | None = None
-    barcode: str | None = None
-    name: str | None = None
-    category: str | None = None
-    unit: str | None = None
-    cost_price: float | None = Field(None, ge=0)
-    sell_price: float | None = Field(None, ge=0)
-    tax_rate: float | None = Field(None, ge=0, le=100)
-    reorder_level: float | None = Field(None, ge=0)
-    is_active: bool | None = None
+    sku: Optional[str] = None
+    barcode: Optional[str] = None
+    name: Optional[str] = None
+    category: Optional[str] = None
+    unit: Optional[str] = None
+    cost_price: Optional[float] = Field(None, ge=0)
+    sell_price: Optional[float] = Field(None, ge=0)
+    tax_rate: Optional[float] = Field(None, ge=0, le=100)
+    reorder_level: Optional[float] = Field(None, ge=0)
+    is_active: Optional[bool] = None
 
 
 class ProductOut(ORM):
     id: int
     sku: str
-    barcode: str | None
+    barcode: Optional[str]
     name: str
     category: str
     unit: str
@@ -129,13 +129,13 @@ PaymentMethod = Literal["cash", "card", "mobile", "credit", "other"]
 class SaleItemIn(BaseModel):
     product_id: int
     qty: float = Field(gt=0)
-    unit_price: float | None = Field(None, ge=0)  # override; defaults to product price
+    unit_price: Optional[float] = Field(None, ge=0)  # override; defaults to product price
     discount: float = Field(0, ge=0)  # line discount amount
 
 
 class SaleCreate(BaseModel):
-    customer_id: int | None = None
-    items: list[SaleItemIn] = Field(min_length=1)
+    customer_id: Optional[int] = None
+    items: List[SaleItemIn] = Field(min_length=1)
     discount: float = Field(0, ge=0)  # bill-level discount amount
     paid_amount: float = Field(0, ge=0)
     payment_method: PaymentMethod = "cash"
@@ -160,9 +160,9 @@ class SaleOut(ORM):
     id: int
     invoice_no: str
     created_at: datetime
-    customer_id: int | None
-    customer_name: str | None = None
-    cashier: str | None = None
+    customer_id: Optional[int]
+    customer_name: Optional[str] = None
+    cashier: Optional[str] = None
     subtotal: float
     discount: float
     tax_total: float
@@ -173,15 +173,15 @@ class SaleOut(ORM):
     status: str
     returned_total: float
     note: str
-    items: list[SaleItemOut] = []
+    items: List[SaleItemOut] = []
 
 
 class SaleSummary(ORM):
     id: int
     invoice_no: str
     created_at: datetime
-    customer_name: str | None = None
-    cashier: str | None = None
+    customer_name: Optional[str] = None
+    cashier: Optional[str] = None
     total: float
     payment_method: str
     status: str
@@ -198,7 +198,7 @@ class ReturnItemIn(BaseModel):
 
 class ReturnCreate(BaseModel):
     sale_id: int
-    items: list[ReturnItemIn] = Field(min_length=1)
+    items: List[ReturnItemIn] = Field(min_length=1)
     reason: str = ""
     refund_method: PaymentMethod = "cash"
 
@@ -218,13 +218,13 @@ class ReturnOut(ORM):
     id: int
     return_no: str
     sale_id: int
-    invoice_no: str | None = None
+    invoice_no: Optional[str] = None
     created_at: datetime
     reason: str
     refund_method: str
     refund_total: float
-    processed_by: str | None = None
-    items: list[ReturnItemOut] = []
+    processed_by: Optional[str] = None
+    items: List[ReturnItemOut] = []
 
 
 # ---------- purchases ----------
@@ -233,13 +233,13 @@ class PurchaseItemIn(BaseModel):
     qty: float = Field(gt=0)
     unit_cost: float = Field(ge=0)
     tax_rate: float = Field(0, ge=0, le=100)
-    update_sell_price: float | None = Field(None, ge=0)
+    update_sell_price: Optional[float] = Field(None, ge=0)
 
 
 class PurchaseCreate(BaseModel):
     supplier_id: int
     supplier_invoice_no: str = ""
-    items: list[PurchaseItemIn] = Field(min_length=1)
+    items: List[PurchaseItemIn] = Field(min_length=1)
     paid_amount: float = Field(0, ge=0)
     note: str = ""
 
@@ -258,7 +258,7 @@ class PurchaseOut(ORM):
     id: int
     purchase_no: str
     supplier_id: int
-    supplier_name: str | None = None
+    supplier_name: Optional[str] = None
     supplier_invoice_no: str
     created_at: datetime
     subtotal: float
@@ -266,8 +266,8 @@ class PurchaseOut(ORM):
     total: float
     paid_amount: float
     note: str
-    received_by: str | None = None
-    items: list[PurchaseItemOut] = []
+    received_by: Optional[str] = None
+    items: List[PurchaseItemOut] = []
 
 
 # ---------- inventory ----------
@@ -280,16 +280,16 @@ class StockAdjustIn(BaseModel):
 class MovementOut(ORM):
     id: int
     product_id: int
-    product_name: str | None = None
-    sku: str | None = None
+    product_name: Optional[str] = None
+    sku: Optional[str] = None
     created_at: datetime
     movement_type: str
     change_qty: float
     balance_after: float
     ref_type: str
-    ref_id: int | None
+    ref_id: Optional[int]
     ref_no: str
-    user_name: str | None = None
+    user_name: Optional[str] = None
     note: str
 
 
@@ -300,12 +300,12 @@ class AuditCreate(BaseModel):
 
 class AuditCountIn(BaseModel):
     item_id: int
-    counted_qty: float | None = Field(None, ge=0)
+    counted_qty: Optional[float] = Field(None, ge=0)
     note: str = ""
 
 
 class AuditCountBatch(BaseModel):
-    counts: list[AuditCountIn]
+    counts: List[AuditCountIn]
 
 
 class AuditItemOut(ORM):
@@ -314,11 +314,11 @@ class AuditItemOut(ORM):
     product_name: str
     sku: str
     expected_qty: float
-    counted_qty: float | None
+    counted_qty: Optional[float]
     unit_cost: float
     note: str
-    variance: float | None = None
-    variance_value: float | None = None
+    variance: Optional[float] = None
+    variance_value: Optional[float] = None
 
 
 class AuditOut(ORM):
@@ -328,11 +328,11 @@ class AuditOut(ORM):
     scope: str
     note: str
     created_at: datetime
-    completed_at: datetime | None
-    created_by_name: str | None = None
-    completed_by_name: str | None = None
+    completed_at: Optional[datetime]
+    created_by_name: Optional[str] = None
+    completed_by_name: Optional[str] = None
     total_items: int = 0
     counted_items: int = 0
     variance_items: int = 0
     variance_value: float = 0
-    items: list[AuditItemOut] | None = None
+    items: Optional[List[AuditItemOut]] = None

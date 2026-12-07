@@ -6,12 +6,25 @@
 ;   * upgrades in place (data in C:\ProgramData\PyPOS is never touched)
 ;   * uninstaller stops/removes the service but keeps the data
 
+;
+; Two flavours, chosen by scripts\build.ps1:
+;   default        Windows 10/11, 64-bit, from dist\PyPOS        -> PyPOS-Setup-<version>.exe
+;   /DWin7         Windows 7 SP1 / 8 / 8.1, 32-bit program (runs on 32- and 64-bit Windows),
+;                  from dist\PyPOS-win7                          -> PyPOS-Setup-<version>-win7.exe
+
 #ifndef AppVersion
   #define AppVersion "1.0.0"
 #endif
 #define AppName "PyPOS"
 #define ServiceName "PyPOS"
 #define Port "8765"
+#ifdef Win7
+  #define SourceDir "..\dist\PyPOS-win7"
+  #define SetupSuffix "-win7"
+#else
+  #define SourceDir "..\dist\PyPOS"
+  #define SetupSuffix ""
+#endif
 
 [Setup]
 AppId={{8F3C2A51-6B7E-4D2A-9C1F-2E5B7A9D4C10}
@@ -24,11 +37,16 @@ DefaultGroupName={#AppName}
 DisableProgramGroupPage=yes
 DisableDirPage=auto
 PrivilegesRequired=admin
+#ifdef Win7
+; 32-bit program: any architecture, installed in 32-bit mode
+MinVersion=6.1sp1
+#else
 ArchitecturesAllowed=x64compatible
 ArchitecturesInstallIn64BitMode=x64compatible
 MinVersion=10.0
+#endif
 OutputDir=..\dist
-OutputBaseFilename=PyPOS-Setup-{#AppVersion}
+OutputBaseFilename=PyPOS-Setup-{#AppVersion}{#SetupSuffix}
 SetupIconFile=..\assets\pypos.ico
 UninstallDisplayIcon={app}\PyPOS.exe
 UninstallDisplayName={#AppName} Point of Sale
@@ -45,7 +63,7 @@ Name: "lan"; Description: "Let other computers/tills on this network use this PC
 Name: "{commonappdata}\PyPOS"; Flags: uninsneveruninstall; AfterInstall: WriteConfig
 
 [Files]
-Source: "..\dist\PyPOS\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs createallsubdirs
+Source: "{#SourceDir}\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs createallsubdirs
 
 [Icons]
 Name: "{autoprograms}\PyPOS"; Filename: "{app}\PyPOS.exe"
@@ -67,8 +85,37 @@ Filename: "{sys}\netsh.exe"; Parameters: "advfirewall firewall delete rule name=
 
 [Messages]
 FinishedLabel=PyPOS is installed and running in the background (it starts automatically with Windows).%n%nFirst sign-in: user admin, password admin123 – you will then be asked to name your shop and choose a new password.
+#ifdef Win7
+WinVersionTooLowError=This PyPOS installer needs Windows 7 with Service Pack 1 or newer. Install Service Pack 1 with Windows Update, then run this installer again.
+#else
+WinVersionTooLowError=This PyPOS installer needs Windows 10 or newer.%n%nFor Windows 7, 8 or 8.1 use the Windows 7 installer instead: PyPOS-Setup-{#AppVersion}-win7.exe
+OnlyOnTheseArchitectures=This PyPOS installer needs 64-bit Windows 10 or newer.%n%nFor 32-bit Windows use the Windows 7 installer instead: PyPOS-Setup-{#AppVersion}-win7.exe
+#endif
 
 [Code]
+#ifdef Win7
+function GetModuleHandleW(lpModuleName: String): Cardinal; external 'GetModuleHandleW@kernel32.dll stdcall';
+function GetProcAddress(hModule: Cardinal; lpProcName: AnsiString): Cardinal; external 'GetProcAddress@kernel32.dll stdcall';
+
+{ PyPOS for Windows 7 runs on Python 3.8, which needs two Windows updates that many Windows 7 PCs never got. }
+function InitializeSetup(): Boolean;
+var Missing: String;
+begin
+  Missing := '';
+  if not FileExists(ExpandConstant('{sys}\ucrtbase.dll')) then
+    Missing := Missing + '    - KB2999226  (Universal C Runtime)' + #13#10;
+  if GetProcAddress(GetModuleHandleW('kernel32.dll'), 'AddDllDirectory') = 0 then
+    Missing := Missing + '    - KB3063858  (or the older KB2533623)' + #13#10;
+  Result := Missing = '';
+  if not Result then
+    MsgBox('PyPOS needs these Windows updates, which are missing on this computer:' + #13#10 + #13#10 +
+           Missing + #13#10 +
+           'Install them with Windows Update (or download them from the Microsoft Update Catalog, ' +
+           'catalog.update.microsoft.com), restart the computer, then run this installer again.',
+           mbCriticalError, MB_OK);
+end;
+#endif
+
 function RunHidden(const Exe, Params: String): Integer;
 var Code: Integer;
 begin

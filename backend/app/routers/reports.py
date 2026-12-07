@@ -1,5 +1,6 @@
 from datetime import date, datetime, time, timedelta
 from decimal import Decimal
+from typing import Optional
 
 from fastapi import APIRouter, Depends
 from sqlalchemy import func, select
@@ -19,8 +20,8 @@ def _sum(db, col, *where):
 
 @router.get("/reports/summary")
 def summary(
-    date_from: date | None = None,
-    date_to: date | None = None,
+    date_from: Optional[date] = None,
+    date_to: Optional[date] = None,
     db: Session = Depends(get_db),
     _: User = Depends(current_user),
 ):
@@ -104,8 +105,8 @@ def daily(days: int = 30, db: Session = Depends(get_db), _: User = Depends(curre
 
 @router.get("/reports/top-products")
 def top_products(
-    date_from: date | None = None,
-    date_to: date | None = None,
+    date_from: Optional[date] = None,
+    date_to: Optional[date] = None,
     limit: int = 10,
     db: Session = Depends(get_db),
     _: User = Depends(current_user),

@@ -7,6 +7,7 @@ import threading
 import time
 from datetime import datetime
 from pathlib import Path
+from typing import List, Optional
 
 from .config import settings
 
@@ -16,11 +17,11 @@ KEEP = 30
 _lock = threading.Lock()
 
 
-def db_path() -> Path | None:
+def db_path() -> Optional[Path]:
     url = settings.database_url
     if not url.startswith("sqlite:///"):
         return None
-    return Path(url.removeprefix("sqlite:///"))
+    return Path(url[len("sqlite:///"):])
 
 
 def make_backup(tag: str = "manual") -> Path:
@@ -41,7 +42,7 @@ def make_backup(tag: str = "manual") -> Path:
     return dest
 
 
-def list_backups() -> list[dict]:
+def list_backups() -> List[dict]:
     if not BACKUP_DIR.exists():
         return []
     files = sorted(BACKUP_DIR.glob("pos-*.db"), key=lambda p: p.name, reverse=True)

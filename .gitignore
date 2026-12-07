@@ -1,6 +1,7 @@
 node_modules/
 frontend/dist/
 backend/.venv/
+backend/.venv-win7/
 backend/build/
 dist/
 __pycache__/

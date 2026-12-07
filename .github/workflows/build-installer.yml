@@ -1,5 +1,6 @@
-# Builds dist/PyPOS-Setup-<version>.exe on a Windows machine in GitHub Actions.
-# Download it from the run's "Artifacts" section (or from the Release when you push a tag like v1.1.0).
+# Builds both installers on a Windows machine in GitHub Actions:
+#   dist/PyPOS-Setup-<version>.exe (Windows 10/11) and dist/PyPOS-Setup-<version>-win7.exe (Windows 7/8/8.1).
+# Download them from the run's "Artifacts" section (or from the Release when you push a tag like v1.1.0).
 name: Build Windows installer
 
 on:
@@ -16,6 +17,12 @@ jobs:
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@v4
+      # Windows 7 build: Python 3.8 32-bit (last Python for Windows 7). Set up first so "python" on PATH is 3.12.
+      - uses: actions/setup-python@v5
+        id: py38
+        with:
+          python-version: "3.8"
+          architecture: x86
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
@@ -28,10 +35,10 @@ jobs:
           if (-not (Test-Path "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe")) { choco install innosetup -y --no-progress }
       - name: Build installer
         shell: pwsh
-        run: ./scripts/build.ps1
+        run: ./scripts/build.ps1 -Target all -Python38 "${{ steps.py38.outputs.python-path }}"
       - uses: actions/upload-artifact@v4
         with:
-          name: PyPOS-Setup
+          name: PyPOS-Setup-installers
           path: dist/PyPOS-Setup-*.exe
       - name: Attach to GitHub release (tags only)
         if: startsWith(github.ref, 'refs/tags/v')

@@ -1,3 +1,4 @@
+from typing import List
 from fastapi import APIRouter, Depends, HTTPException, Query
 from sqlalchemy import func, or_, select
 from sqlalchemy.exc import IntegrityError
@@ -12,7 +13,7 @@ from ..services import money, move_stock, qty
 router = APIRouter(prefix="/api/products", tags=["products"])
 
 
-@router.get("", response_model=list[ProductOut])
+@router.get("", response_model=List[ProductOut])
 def list_products(
     q: str = "",
     category: str = "",
@@ -35,7 +36,7 @@ def list_products(
     return db.scalars(stmt.order_by(Product.name).limit(limit)).all()
 
 
-@router.get("/categories", response_model=list[str])
+@router.get("/categories", response_model=List[str])
 def categories(db: Session = Depends(get_db), _: User = Depends(current_user)):
     rows = db.scalars(select(Product.category).where(Product.category != "").distinct().order_by(Product.category))
     return list(rows)

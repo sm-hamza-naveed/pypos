@@ -1,5 +1,6 @@
 from datetime import date
 from decimal import Decimal
+from typing import List, Optional, Set
 
 from fastapi import APIRouter, Depends, HTTPException, Query
 from sqlalchemy import func, select
@@ -34,10 +35,10 @@ def create_return(data: ReturnCreate, db: Session = Depends(get_db), user: User 
     db.flush()
     ret.return_no = doc_no("RET", ret.id)
 
-    seen: set[int] = set()
+    seen: Set[int] = set()
     refund_total = Decimal(0)
     for ri in data.items:
-        si: SaleItem | None = items_by_id.get(ri.sale_item_id)
+        si: Optional[SaleItem] = items_by_id.get(ri.sale_item_id)
         if si is None:
             raise HTTPException(400, f"Line #{ri.sale_item_id} does not belong to invoice {sale.invoice_no}")
         if si.id in seen:
@@ -87,11 +88,11 @@ def create_return(data: ReturnCreate, db: Session = Depends(get_db), user: User 
     return return_out(ret)
 
 
-@router.get("", response_model=list[ReturnOut])
+@router.get("", response_model=List[ReturnOut])
 def list_returns(
-    date_from: date | None = None,
-    date_to: date | None = None,
-    sale_id: int | None = None,
+    date_from: Optional[date] = None,
+    date_to: Optional[date] = None,
+    sale_id: Optional[int] = None,
     limit: int = Query(200, le=2000),
     db: Session = Depends(get_db),
     _: User = Depends(current_user),

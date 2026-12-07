@@ -4,6 +4,7 @@ import hashlib
 import hmac
 import secrets
 from datetime import datetime, timedelta, timezone
+from typing import Optional
 
 import jwt
 from fastapi import Depends, HTTPException, status
@@ -43,7 +44,7 @@ def create_token(user: User) -> str:
 
 
 def current_user(
-    creds: HTTPAuthorizationCredentials | None = Depends(bearer),
+    creds: Optional[HTTPAuthorizationCredentials] = Depends(bearer),
     db: Session = Depends(get_db),
 ) -> User:
     if creds is None:

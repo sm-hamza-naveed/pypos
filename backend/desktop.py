@@ -4,7 +4,9 @@
   window just connects to it (waiting a little while the service starts up).
 * No service installed (developer / single PC without installer) -> an embedded
   server is started in the background ("standalone mode").
-* If the WebView2 runtime is missing, the UI opens in the default web browser instead.
+* Windows 7 / 8 (no WebView2 there), pywebview not installed (the Windows 7 build) or the
+  WebView2 runtime missing -> the UI opens in Chrome/Edge "app mode" (a window without tabs or
+  address bar), or in the default web browser if neither is installed.
 
 Usage:
     PyPOS.exe                                   # connect to this PC
@@ -16,9 +18,11 @@ import argparse
 import os
 import subprocess
 import sys
+import tempfile
 import time
 import urllib.request
 import webbrowser
+from typing import Optional
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
@@ -33,7 +37,7 @@ def is_up(url: str, timeout: float = 1.5) -> bool:
         return False
 
 
-def service_state() -> str | None:
+def service_state() -> Optional[str]:
     """'RUNNING', 'STOPPED', 'START_PENDING', ... or None if the service is not installed."""
     if sys.platform != "win32":
         return None
@@ -67,25 +71,65 @@ ERROR_PAGE = """<html><body style="font-family:Segoe UI,sans-serif;padding:40px;
 <p style="color:#6b7486">Technical details: service state = {state}, address = {url}</p></body></html>"""
 
 
-def show(url: str | None, html: str | None = None) -> None:
-    icon = os.path.join(getattr(sys, "_MEIPASS", os.path.dirname(os.path.abspath(__file__))), "pypos.ico")
+def native_window_supported() -> bool:
+    """Edge WebView2 (what pywebview uses on Windows) needs Windows 10 or newer."""
+    if sys.platform == "win32" and sys.getwindowsversion().major < 10:
+        return False  # on Windows 7/8 pywebview would fall back to Internet Explorer, which can't run the UI
     try:
-        import webview  # pywebview
+        import webview  # noqa: F401  (pywebview; not installed in the Windows 7 build)
+    except ImportError:
+        return False
+    return True
 
-        webview.create_window("PyPOS", url=url, html=html, width=1366, height=820, min_size=(1024, 680),
-                              confirm_close=bool(url))
+
+def find_chromium() -> Optional[str]:
+    """Chrome or Edge, which can show a page as an app window (no tabs / address bar)."""
+    roots = [os.environ.get(k) for k in ("PROGRAMFILES", "PROGRAMFILES(X86)", "LOCALAPPDATA")]
+    rel = [r"Google\Chrome\Application\chrome.exe", r"Microsoft\Edge\Application\msedge.exe"]
+    for r in rel:
+        for root in filter(None, roots):
+            path = os.path.join(root, r)
+            if os.path.isfile(path):
+                return path
+    return None
+
+
+def open_in_browser(url: str) -> None:
+    browser = find_chromium()
+    if browser:
         try:
-            webview.start(icon=icon if os.path.exists(icon) else None)
-        except TypeError:  # older pywebview without the icon argument
-            webview.start()
-    except Exception:
-        # e.g. WebView2 runtime missing: fall back to the default browser
-        if url:
-            webbrowser.open(url)
-            if getattr(sys, "frozen", False) is False:
-                input("PyPOS opened in your browser. Press Enter to quit… ")
-            else:
-                time.sleep(5)
+            subprocess.Popen([browser, f"--app={url}", "--window-size=1366,820"])
+            return
+        except OSError:
+            pass
+    webbrowser.open(url)
+
+
+def show(url: Optional[str], html: Optional[str] = None) -> bool:
+    """Show the UI (or an error page). Returns True if a native window was shown (and has been closed),
+    False if the page was handed to a web browser (this call does not wait for it)."""
+    if native_window_supported():
+        icon = os.path.join(getattr(sys, "_MEIPASS", os.path.dirname(os.path.abspath(__file__))), "pypos.ico")
+        try:
+            import webview  # pywebview
+
+            webview.create_window("PyPOS", url=url, html=html, width=1366, height=820, min_size=(1024, 680),
+                                  confirm_close=bool(url))
+            try:
+                webview.start(icon=icon if os.path.exists(icon) else None)
+            except TypeError:  # older pywebview without the icon argument
+                webview.start()
+            return True
+        except Exception:
+            pass  # e.g. WebView2 runtime missing: use a browser below
+
+    if url is None:  # error page
+        fd, path = tempfile.mkstemp(prefix="pypos-", suffix=".html")
+        with os.fdopen(fd, "w", encoding="utf-8") as f:
+            f.write(html or "")
+        url = "file:///" + path.replace("\\", "/")
+    open_in_browser(url)
+    return False
 
 
 def main() -> None:
@@ -97,7 +141,7 @@ def main() -> None:
     url = args.url
     remote = not any(h in url for h in ("127.0.0.1", "localhost"))
 
-    embedded = None
+    embedded = thread = None
     if not is_up(url):
         state = None if remote else service_state()
         if remote or state is not None:
@@ -109,12 +153,18 @@ def main() -> None:
             import server as pos_server
 
             pos_server.setup_logging()
-            embedded, _ = pos_server.run_in_thread(host="127.0.0.1")
+            embedded, thread = pos_server.run_in_thread(host="127.0.0.1")
             url = f"http://127.0.0.1:{settings.port}"
             wait_until_up(url, 15)
 
-    show(url)
+    native = show(url)
     if embedded is not None:
+        if not native:
+            # The UI is in a browser, which needs this process's embedded server: keep serving.
+            if sys.stdin is not None and sys.stdin.isatty():
+                input("PyPOS is running in your browser. Press Enter to stop the server… ")
+            elif thread is not None:
+                thread.join()
         embedded.should_exit = True
 
 

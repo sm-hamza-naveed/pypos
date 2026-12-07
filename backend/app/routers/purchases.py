@@ -1,5 +1,6 @@
 from datetime import date
 from decimal import Decimal
+from typing import List, Optional
 
 from fastapi import APIRouter, Depends, HTTPException, Query
 from sqlalchemy import select
@@ -71,11 +72,11 @@ def create_purchase(data: PurchaseCreate, db: Session = Depends(get_db), user: U
     return purchase_out(pur)
 
 
-@router.get("", response_model=list[PurchaseOut])
+@router.get("", response_model=List[PurchaseOut])
 def list_purchases(
-    date_from: date | None = None,
-    date_to: date | None = None,
-    supplier_id: int | None = None,
+    date_from: Optional[date] = None,
+    date_to: Optional[date] = None,
+    supplier_id: Optional[int] = None,
     limit: int = Query(200, le=2000),
     db: Session = Depends(get_db),
     _: User = Depends(current_user),

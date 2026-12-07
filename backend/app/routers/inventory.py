@@ -1,5 +1,6 @@
 from datetime import date
 from decimal import Decimal
+from typing import List, Optional
 
 from fastapi import APIRouter, Depends, HTTPException, Query
 from sqlalchemy import func, select
@@ -16,12 +17,12 @@ router = APIRouter(prefix="/api/inventory", tags=["inventory"])
 
 
 # ---------------- stock ledger ----------------
-@router.get("/movements", response_model=list[MovementOut])
+@router.get("/movements", response_model=List[MovementOut])
 def movements(
-    product_id: int | None = None,
+    product_id: Optional[int] = None,
     movement_type: str = "",
-    date_from: date | None = None,
-    date_to: date | None = None,
+    date_from: Optional[date] = None,
+    date_to: Optional[date] = None,
     limit: int = Query(300, le=5000),
     db: Session = Depends(get_db),
     _: User = Depends(current_user),
@@ -143,7 +144,7 @@ def start_audit(data: AuditCreate, db: Session = Depends(get_db), user: User = D
     return audit_out(audit, True)
 
 
-@router.get("/audits", response_model=list[AuditOut])
+@router.get("/audits", response_model=List[AuditOut])
 def list_audits(db: Session = Depends(get_db), _: User = Depends(current_user)):
     audits = db.scalars(
         select(InventoryAudit)

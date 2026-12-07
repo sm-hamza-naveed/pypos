@@ -12,6 +12,7 @@ import logging
 import logging.handlers
 import sys
 import threading
+from typing import Optional, Tuple
 
 import uvicorn
 
@@ -28,7 +29,7 @@ def setup_logging() -> None:
         root.addHandler(logging.StreamHandler())
 
 
-def build_server(host: str | None = None, port: int | None = None) -> uvicorn.Server:
+def build_server(host: Optional[str] = None, port: Optional[int] = None) -> uvicorn.Server:
     from app.config import settings
     from app.main import app
 
@@ -42,7 +43,7 @@ def build_server(host: str | None = None, port: int | None = None) -> uvicorn.Se
     return uvicorn.Server(config)
 
 
-def run_in_thread(host: str | None = None, port: int | None = None) -> tuple[uvicorn.Server, threading.Thread]:
+def run_in_thread(host: Optional[str] = None, port: Optional[int] = None) -> Tuple[uvicorn.Server, threading.Thread]:
     server = build_server(host, port)
     server.install_signal_handlers = lambda: None  # signals only work on the main thread
     t = threading.Thread(target=server.run, name="pos-server", daemon=True)
