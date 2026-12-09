@@ -1,13 +1,26 @@
 # Builds both installers on a Windows machine in GitHub Actions:
 #   dist/PyPOS-Setup-<version>.exe (Windows 10/11) and dist/PyPOS-Setup-<version>-win7.exe (Windows 7/8/8.1).
-# Download them from the run's "Artifacts" section (or from the Release when you push a tag like v1.1.0).
+# Download them from the run's "Artifacts" section, or from the GitHub Release they are attached to.
+#
+# Installers are attached to a release when:
+#   * you publish a release on GitHub (any tag name, e.g. 1.1.0 or v1.1.0), or
+#   * you push a version tag (v1.1.0 or 1.1.0), or
+#   * you run this workflow by hand (Actions -> Build Windows installer -> Run workflow)
+#     and type the tag of an existing release, e.g. 1.1.0.
 name: Build Windows installer
 
 on:
   push:
     branches: [main]
-    tags: ["v*"]
+    tags: ["v*", "[0-9]*"]
+  release:
+    types: [published]
   workflow_dispatch:
+    inputs:
+      release_tag:
+        description: "Tag of an existing release to build and attach installers to (e.g. 1.1.0). Leave empty to just build from main."
+        required: false
+        default: ""
 
 permissions:
   contents: write
@@ -15,8 +28,17 @@ permissions:
 jobs:
   build:
     runs-on: windows-latest
+    env:
+      # The release tag this run builds for ('' = plain build, artifacts only).
+      RELEASE_TAG: ${{ github.event_name == 'release' && github.event.release.tag_name || github.event_name == 'workflow_dispatch' && inputs.release_tag || github.ref_type == 'tag' && github.ref_name || '' }}
+    # Publishing a release on the website can also fire the tag-push event: keep only one build per tag.
+    concurrency:
+      group: build-${{ github.event_name == 'release' && github.event.release.tag_name || github.event_name == 'workflow_dispatch' && inputs.release_tag || github.ref }}
+      cancel-in-progress: true
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: ${{ env.RELEASE_TAG || github.ref }}
       # Windows 7 build: Python 3.8 32-bit (last Python for Windows 7). Set up first so "python" on PATH is 3.12.
       - uses: actions/setup-python@v5
         id: py38
@@ -40,8 +62,10 @@ jobs:
         with:
           name: PyPOS-Setup-installers
           path: dist/PyPOS-Setup-*.exe
-      - name: Attach to GitHub release (tags only)
-        if: startsWith(github.ref, 'refs/tags/v')
+      - name: Attach installers to the GitHub release
+        if: env.RELEASE_TAG != ''
         uses: softprops/action-gh-release@v2
         with:
+          tag_name: ${{ env.RELEASE_TAG }}
           files: dist/PyPOS-Setup-*.exe
+          fail_on_unmatched_files: true
